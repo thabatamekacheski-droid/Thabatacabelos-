@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salão Thabata Mekacheski</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#1a1a1a,#2c2c2c);color:#fff;}
+header{background:linear-gradient(135deg,#000,#3a3a3a);padding:70px 20px;text-align:center;}
+header h1{font-size:38px;}
+header p{color:#c59d5f;}
+.container{max-width:1200px;margin:auto;padding:60px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:30px;}
+.card{background:#222;padding:30px;border-radius:20px;box-shadow:0 15px 35px rgba(0,0,0,0.5);}
+.card h3{color:#c59d5f;}
+.price{font-size:22px;margin:15px 0;}
+button{width:100%;padding:12px;margin-top:10px;border:none;border-radius:12px;cursor:pointer;font-weight:500;}
+.agendar{background:#c59d5f;color:#000;}
+.pix{background:transparent;border:1px solid #c59d5f;color:#c59d5f;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;}
+.modal-content{background:#1e1e1e;padding:30px;border-radius:20px;width:90%;max-width:500px;text-align:center;}
+input,select,textarea{width:100%;padding:10px;margin:10px 0;border-radius:10px;border:none;background:#2e2e2e;color:white;}
+footer{background:#000;color:#c59d5f;text-align:center;padding:30px;margin-top:50px;}
+.admin-btn{position:fixed;bottom:20px;right:20px;background:#c59d5f;color:#000;padding:12px 18px;border:none;border-radius:50px;cursor:pointer;font-weight:bold;}
+.galeria img{width:120px;border-radius:10px;margin:5px;}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Salão Thabata Mekacheski</h1>
+<p>Beleza, cuidado e transformação</p>
+</header>
+
+<section class="container" id="cards"></section>
+
+<section style="text-align:center;margin:60px;">
+<h2 style="color:#c59d5f;">Trabalhos Realizados</h2>
+<div class="galeria" id="galeriaPublica"></div>
+</section>
+
+<section style="max-width:800px;margin:60px auto;text-align:center;">
+<h2 style="color:#c59d5f;">Avaliações</h2>
+<input type="text" id="nomeAvaliacao" placeholder="Seu nome">
+<textarea id="textoAvaliacao" placeholder="Deixe sua avaliação"></textarea>
+<button class="agendar" onclick="enviarAvaliacao()">Enviar</button>
+<div id="avaliacoesPublicas"></div>
+</section>
+
+<footer>
+📍 Rua Manoel das Costas Laranjeira, 55 – Portão Marrom
+</footer>
+
+<button class="admin-btn" onclick="abrirCodigo()">Admin</button>
+
+<!-- MODAIS -->
+<div class="modal" id="modalAgendamento">
+<div class="modal-content">
+<h3>Agendamento</h3>
+<input type="text" id="nome">
+<input type="date" id="data">
+<select id="hora"><option value="">Selecione horário</option></select>
+<button onclick="confirmarAgendamento()">Confirmar</button>
+<button onclick="fecharModal('modalAgendamento')">Cancelar</button>
+</div>
+</div>
+
+<div class="modal" id="modalPix">
+<div class="modal-content">
+<h3>Pagamento via Pix</h3>
+<p>Valor: R$ <span id="valorPix"></span></p>
+<button onclick="copiarPix()">Copiar Código Pix</button>
+<br><br>
+<img id="qrCodePix" width="250">
+<br><br>
+<button onclick="fecharModal('modalPix')">Fechar</button>
+</div>
+</div>
+
+<div class="modal" id="adminLogin">
+<div class="modal-content">
+<h3>Login Admin</h3>
+<input type="text" id="adminUser">
+<input type="password" id="adminPass">
+<button onclick="logarAdmin()">Entrar</button>
+</div>
+</div>
+
+<div class="modal" id="adminPanel">
+<div class="modal-content">
+<h3>Painel Admin</h3>
+
+<h4>Adicionar Foto</h4>
+<input type="file" id="fotoInput">
+<button onclick="salvarFoto()">Salvar Foto</button>
+
+<h4>Fotos</h4>
+<div id="galeriaAdmin"></div>
+
+<h4>Agendamentos</h4>
+<div id="listaAgendamentos"></div>
+
+<button onclick="fecharModal('adminPanel')">Fechar</button>
+</div>
+</div>
+
+<script>
+
+const CODIGO="thabatamekacheski";
+const USER="thabata";
+const PASS="salão";
+let chavePix="thabatamekacheski@gmail.com";
+
+let agendamentos=JSON.parse(localStorage.getItem("agendamentos"))||[];
+let avaliacoes=JSON.parse(localStorage.getItem("avaliacoes"))||[];
+let fotos=JSON.parse(localStorage.getItem("fotos"))||[];
+
+const servicos=[
+["Depilação de Buço",15],
+["Sobrancelha Simples",15],
+["Sobrancelha com Henna",30],
+["Depilação de Rosto",40],
+["Escova",50],
+["Hidratação",60],
+["Botox",70],
+["Selagem",80],
+["Progressiva",100],
+["Pacote de Hidratação",160],
+["Luzes na Touca",200]
+];
+
+servicos.forEach(s=>{
+document.getElementById("cards").innerHTML+=`
+<div class="card">
+<h3>${s[0]}</h3>
+<div class="price">R$ ${s[1]},00</div>
+<button class="agendar" onclick="abrirAgendamento('${s[0]} - R$ ${s[1]},00')">Agendar</button>
+<button class="pix" onclick="pagarPix(${s[1]})">Pagar com Pix</button>
+</div>`;
+});
+
+function abrirAgendamento(s){
+window.servico=s;
+document.getElementById("modalAgendamento").style.display="flex";
+}
+
+function confirmarAgendamento(){
+let nome=document.getElementById("nome").value;
+let data=document.getElementById("data").value;
+let hora=document.getElementById("hora").value;
+let reg=`${nome} - ${window.servico} - ${data} ${hora}`;
+agendamentos.push(reg);
+localStorage.setItem("agendamentos",JSON.stringify(agendamentos));
+window.open("https://wa.me/5513991160549?text="+encodeURIComponent(reg));
+fecharModal("modalAgendamento");
+}
+
+function pagarPix(valor){
+document.getElementById("valorPix").innerText=valor.toFixed(2);
+document.getElementById("qrCodePix").src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=Pagamento R$"+valor+" para "+chavePix;
+document.getElementById("modalPix").style.display="flex";
+}
+
+function copiarPix(){
+navigator.clipboard.writeText("Pagamento para "+chavePix);
+alert("Pix copiado!");
+}
+
+function enviarAvaliacao(){
+let nome=document.getElementById("nomeAvaliacao").value;
+let texto=document.getElementById("textoAvaliacao").value;
+let html=`<p><b>${nome}</b><br>${texto}</p><hr>`;
+avaliacoes.push(html);
+localStorage.setItem("avaliacoes",JSON.stringify(avaliacoes));
+document.getElementById("avaliacoesPublicas").innerHTML+=html;
+}
+
+function abrirCodigo(){
+let c=prompt("Código:");
+if(c===CODIGO)document.getElementById("adminLogin").style.display="flex";
+}
+
+function logarAdmin(){
+if(document.getElementById("adminUser").value===USER &&
+document.getElementById("adminPass").value===PASS){
+document.getElementById("adminLogin").style.display="none";
+document.getElementById("adminPanel").style.display="flex";
+carregarAdmin();
+}
+}
+
+function salvarFoto(){
+let file=document.getElementById("fotoInput").files[0];
+let reader=new FileReader();
+reader.onload=function(){
+fotos.push(reader.result);
+localStorage.setItem("fotos",JSON.stringify(fotos));
+carregarFotos();
+};
+if(file)reader.readAsDataURL(file);
+}
+
+function carregarFotos(){
+document.getElementById("galeriaPublica").innerHTML="";
+document.getElementById("galeriaAdmin").innerHTML="";
+fotos.forEach((f,i)=>{
+document.getElementById("galeriaPublica").innerHTML+=`<img src="${f}">`;
+document.getElementById("galeriaAdmin").innerHTML+=`<img src="${f}">`;
+});
+}
+
+function carregarAdmin(){
+document.getElementById("listaAgendamentos").innerHTML=agendamentos.join("<br>")||"Nenhum";
+carregarFotos();
+}
+
+function fecharModal(id){document.getElementById(id).style.display="none";}
+
+window.onload=function(){
+let select=document.getElementById("hora");
+for(let h=9;h<=22;h++){
+for(let m=0;m<60;m+=20){
+if(h===22&&m>0)break;
+let hora=(h<10?"0"+h:h)+":"+(m<10?"0"+m:m);
+select.innerHTML+=`<option>${hora}</option>`;
+}}
+avaliacoes.forEach(a=>document.getElementById("avaliacoesPublicas").innerHTML+=a);
+carregarFotos();
+};
+
+</script>
+</body>
+</html>
